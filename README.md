@@ -1,73 +1,91 @@
-# DDoS Attack Detection Using Machine Learning on Network Traffic
+# CIC-DDoS2019 DDoS Detection with Random Forests
 
-## 📌 Project Overview
-DDoS (Distributed Denial of Service) attacks remain a very common and rapidly evolving cyber threat, fueled by automated tools and cheap DDoS-for-hire services that make them easy for non-technical actors to launch.This project implements an anomaly-based Machine Learning (ML) Intrusion Detection System (IDS) to identify and classify DDoS traffic in real-time, moving beyond the limitations of legacy signature-based systems.
+This repository contains the code, data artifacts, trained models, and evaluation outputs for a research study of binary DDoS detection on CIC-DDoS2019 flow records. The experiments compare feature subsets for Random Forest classifiers, with emphasis on detection quality and the effect of reducing the input feature count.
 
-### The Problem with Legacy Systems
-The global DDoS protection and mitigation market size is valued at $6.48 billion and is projected to skyrocket to over $16.66 billion. However, traditional defense mechanisms are failing due to several key vulnerabilities:
-* Legacy systems struggle to tell the difference between a malicious DDoS attack and a sudden surge of legitimate viral customer traffic (like a Black Friday sale).
-* This leads to catastrophic false positives.
-* Modern botnets dynamically change their packet sizes, headers, and frequencies mid-attack.
-* Static rules can't catch these variations, but ML anomaly detection can.
-* With modern web attacks frequently executing in under 60 seconds to evade human response, systems need autonomous ML models that can detect anomalies and trigger defensive API blocks in milliseconds.
+## Research scope
 
-## 🚨 Current Threat Landscape
-This model is designed with modern attack vectors in mind, addressing the following current trends:
-* **Hyper-Volumetric Surges:** Attacks routinely reach multi-terabit levels per second, targeting network infrastructure with massive data floods.
-* **Shorter, Faster Windows:** A significant share of high-impact web attacks now last under 60 seconds, executed programmatically to bypass human detection and manual response runbooks.
-* **API and Application Targeting:** Attackers increasingly focus on Layer 7 (application layer) and APIs to disrupt business logic and customer transactions rather than just clogging raw bandwidth.
-* **AI-Enhanced Execution:** Threat actors use automated AI tools to map networks and execute "horizontal" multi-destination attacks, hitting multiple weak points at once.
+The target is binary classification of the supplied CIC-DDoS2019 flow records: benign traffic (0) versus DDoS/attack traffic (1). This is an offline dataset experiment. The repository does not implement live packet capture, streaming inference, or automatic mitigation.
 
-## 🎯 Target Industries and Use Cases
-Financial services, telecommunications, gaming, and government sectors are the most heavily targeted industries for DDoS attacks.Attackers focus on fields where even a few seconds of offline downtime causes massive financial loss, public panic, or strategic disruption.This model is highly relevant for protecting:
+The study evaluates a 65-feature baseline and two reduced feature sets: a ranked Top-10 subset and a 12-feature subset found by randomized feature exploration. Feature selection, cross-validation, hyperparameter tuning, and candidate decisions use the training split. The final report records the test split as held out for final evaluation.
 
-1. **Telecommunications:** Protecting ISPs and DNS servers to prevent "blast radius" outages that knock out internet access for thousands of downstream businesses simultaneously.
-2. **Finance & Banking:** Securing payment gateways from extortion and financial sabotage, where DDoS is often used as a distraction to hide background data-theft operations.
-3. **Gaming:** Protecting multiplayer servers from sabotage and extortion right before major tournament events.
-4. **Government:** Defending public portals and energy grids from geopolitical warfare and hacktivism.
-5. **Generative AI Services:** Preventing application-layer traffic from exhausting AI API resources and driving up massive cloud computing bills.
+## Reported final results
 
-## 🧠 Technical Architecture & ML Strategy
-Academics have plenty of accurate ML models, but the industry is starving for models that can actually run in production under heavy loads. Therefore, this project prioritizes **Feature Selection** and **Inference Time** rather than raw accuracy.
+The checked-in final evaluation reports the following results on 306,201 test flows:
 
-### 1. Data Processing
-* **Dataset:** Utilizes standard academic datasets (e.g., CICDDoS2019/CICIDS2017) containing raw telemetry and flow data.
-* **Feature Engineering:** Drops identifying features (Source IP, Timestamp) to prevent data leakage. Normalizes continuous variables (e.g., flow duration, packet length).
+| Candidate | Features | Accuracy | Precision | Recall | F1 | ROC-AUC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Top-10 | 10 | 0.977048 | 0.999661 | 0.972747 | 0.986020 | 0.995224 |
+| Random_12_07 | 12 | 0.977107 | 0.999738 | 0.972743 | 0.986056 | 0.998620 |
 
-### 2. Model Selection (Speed vs. Weight)
-* In cybersecurity, a model that has 98% accuracy and detects an attack in 0.01 seconds using minimal RAM is worth millions of dollars.
-* Conversely, a heavy Deep Learning model that boasts 99.9% accuracy but takes 5 seconds to process traffic is a liability, because the server will crash before the model finishes its calculation.
-* **Implementation:** We utilize lightweight edge models (such as optimized Random Forest or XGBoost) to parse stream data rapidly without crashing the routing hardware.
+These are the values recorded in `reports/final_evaluation/final_test_metrics.csv`. Inference timings are hardware- and environment-dependent; see the same CSV and the final evaluation report for the recorded measurements and timing definitions. Treat the test set as held out: do not use it to select or tune a new model.
 
-### 3. Evaluation Metrics
-Models are evaluated not just on Accuracy, but on:
-* **Precision & Recall** (crucial due to massive class imbalance in network traffic).
-* **F1-Score & ROC-AUC.**
-* **Inference Latency** (measured in milliseconds).
+## Repository layout
 
-## 🚀 Getting Started
+- `src/`: preprocessing, dataset audit, feature selection, cross-validation, tuning, and final evaluation scripts.
+- `data/raw/`: included raw CIC-DDoS2019 Parquet files.
+- `data/processed/phase3/`: prepared train/test datasets used by the experiments.
+- `models/`: serialized experiment and final candidate models.
+- `reports/`: dataset audit, preprocessing, model selection, tuning, validation, and final evaluation artifacts.
+- `tests/`: preprocessing checks.
+- Root-level PDF files: project and dataset/preprocessing reference documents.
 
-### Prerequisites
-* Python 3.8+
-* Scikit-Learn, Pandas, NumPy, XGBoost
-* Jupyter Notebook (for exploration)
+## Reproduce the final evaluation
 
-### Installation
-1. Clone the repository: `git clone https://github.com/yourusername/ddos-ml-detection.git`
-2. Install dependencies: `pip install -r requirements.txt`
-3. Download the dataset and place it in the `/data` directory.
+Use Python 3.10 or newer in a virtual environment. From the repository root:
 
-### Execution
-Run the preprocessing script to clean the network flow data:
-`python src/preprocess.py`
+```bash
+python -m venv .venv
+# Activate the environment, then:
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
 
-Train the Phase 4 all-valid-features Random Forest baseline and evaluate inference times:
-`python src/train_rf_baseline.py`
+The processed datasets, tuning metadata, baseline feature-importance report, and final model artifacts are included. To recreate the final candidate models and evaluation report from those inputs:
 
-## 📚 Future Research Opportunities
-* **Lightweight Edge Models:** Build ultra-fast, optimized ML models (like pruned Random Forest or XGBoost) designed to run on low-resource edge routing devices or IoT gateways.
-* **Behavioral API Log Analyzers:** Build a model that parses API/Web application logs in real-time, focusing on user behavior patterns rather than packet data.
-* **Online/Incremental Learning:** Build an architecture that supports continuous, lightweight learning from new stream data without requiring full retraining from scratch.
+```bash
+python src/train_and_evaluate_final.py
+```
 
----
-*Developed as an academic graduation project focusing on applied machine learning in network security.*
+This command trains the two final candidate models from the training split and evaluates them against the test split, then writes model and report artifacts. Running it again repeats test evaluation; retain the checked-in evaluation as the published run unless a new experiment is intended.
+
+To rebuild the processed data from the included raw files:
+
+```bash
+python src/preprocess.py
+```
+
+This overwrites the processed train/test datasets and preprocessing reports. Rebuilding earlier experimental stages is more computationally intensive; run the scripts in this order when needed:
+
+```bash
+python src/dataset_audit.py
+python src/preprocess.py
+python src/train_rf_baseline.py
+python src/feature_selection_rf.py
+python src/run_random_feature_selection.py
+python src/analyze_random_feature_selection.py
+python src/run_hyperparameter_tuning.py
+python src/train_and_evaluate_final.py
+```
+
+The cross-validation scripts in `src/run_kfold_cv.py` and `src/run_kfold_cv_baseline65.py` provide additional validation analyses. Check each script's `--help` output for options. The default settings can take substantial time because they train many Random Forest configurations.
+
+## Data and preprocessing
+
+The preprocessing pipeline combines the supplied raw training and testing files according to their existing split, removes the documented globally constant columns, handles non-finite values using training-derived values, and writes Phase 3 Parquet files and audit reports. See `reports/preprocessing/` and `CEP_RF_Phase_3_Preprocessing_Description.pdf` for details.
+
+CIC-DDoS2019 is a third-party dataset. Retain its original attribution and usage terms when redistributing this repository or its data. The PDF audit and project documents are included as supporting material.
+
+## Limitations
+
+- Results describe these dataset partitions and features; they do not establish performance on other networks, attack distributions, or future traffic.
+- The strong performance should be interpreted in light of dataset construction and split design; it is not a guarantee of operational detection performance.
+- The repository evaluates flow records in batch. It does not demonstrate real-time detection latency, edge deployment, or blocking effectiveness.
+- Serialized scikit-learn models should only be loaded from trusted sources.
+
+## Citation and attribution
+
+Please cite the CIC-DDoS2019 dataset according to its official dataset documentation and cite the associated research work if you use or extend these experiments. Add the authors, institution, and formal research citation details here before external publication if they are required by your submission.
+
+## License
+
+No software license is currently provided in this repository. Add the license required by the project authors or institution before redistributing the code.
