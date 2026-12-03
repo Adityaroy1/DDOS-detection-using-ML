@@ -26,8 +26,13 @@ These are the values recorded in `reports/final_evaluation/final_test_metrics.cs
 - `data/processed/phase3/`: prepared train/test datasets used by the experiments.
 - `models/`: serialized experiment and final candidate models.
 - `reports/`: dataset audit, preprocessing, model selection, tuning, validation, and final evaluation artifacts.
+- `manuscripts/`: manuscript PDF prepared for submission.
 - `tests/`: preprocessing checks.
 - Root-level PDF files: project and dataset/preprocessing reference documents.
+
+## Manuscript
+
+The feature-selection study manuscript is included as [Aditya Roy's DDoS Feature Selection manuscript](manuscripts/Aditya_Roy_DDoS_Feature_Selection_Manuscript.pdf).
 
 ## Reproduce the final evaluation
 
